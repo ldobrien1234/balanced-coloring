@@ -11,7 +11,8 @@ Here "S corresponds to a balanced polydiagonal" is made precise by quantifying o
 colorings: the subspaces in question are exactly the polydiagonals
 `Δ_⋈ = {x : ∀ c d, c ⋈ d → x c = x d}`, and the condition on `S = Δ_⋈` is that `⋈` is
 balanced. A stronger version says *every* subspace `S` that is invariant under all
-admissible vector fields is of the form `Δ_⋈` for a balanced `⋈`. We will save this for later.
+admissible vector fields is of the form `Δ_⋈` for a balanced `⋈`, but we will not prove
+that here.
 
 Dependent definitions:
 1. Network.
@@ -48,3 +49,13 @@ Dependent definitions:
    Not in Mathlib. `Δ_⋈ := {x : C → E | ∀ c d, c ⋈ d → x c = x d}`; as a
    `Submodule ℝ (C → E)` this is easy to define directly.
 -/
+
+
+
+
+/-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
+i.e. ` ∀x ∈ S → f x ∈ S`.
+-/
+def flow_invariant {n : ℕ} (S : Submodule ℝ (Fin n → ℝ))
+   (f : (Fin n → ℝ) → (Fin n → ℝ)) : Prop :=
+   Set.MapsTo f S S
