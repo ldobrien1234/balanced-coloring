@@ -2,6 +2,9 @@ import Mathlib
 
 /-!
 # The balanced coloring theorem (Golubitsky–Stewart)
+Disclaimer: I used Claude in this repository. My main goal was to learn Lean while
+formalizing this theorem. I began by writing the Lean code myself and used Claude to
+check best practices in Mathlib.
 
 Let `N` be a network with set of nodes `C`, and let `⋈` be a coloring (equivalence relation)
 on `C`. Then the polydiagonal `Δ_⋈` is flow-invariant under every admissible vector field
@@ -50,8 +53,37 @@ Dependent definitions:
    `Submodule ℝ (C → E)` this is easy to define directly.
 -/
 
+/-- Here, I treat a Network as a structure N = (V,A,s,t) where
+1. V is the set of vertices,
+2. A is the set of arrows
+3. s : A → V is the source map
+4. t : A → V is the target map
 
+Note: this theorem could also be proven with the quiver formalism
+`Mathlib/Combinatorics/Quiver/Basic.lean`
+-/
+@[ext]
+structure Network (V A : Type*) where
+-- Note V and A are arbitrary type. To instantiate,
+-- use (Fin n) and (Fin m) as in the example below
+   s : A → V
+   t : A → V
 
+-- 3 cells, two arrows 0 → 1 and 0 → 2
+-- Fin 2 = {0, 1, 2}
+example : Network (Fin 2) (Fin 2) where
+   -- vectors are functions from Fin n → α
+   s := ![0,0]
+   t := ![1,2]
+
+/-- Defines the admissible vector field from a Network N.
+This assumes that the node-space is one-dimensional
+-/
+def admissible {V A : Type*} (N : Network V A)
+   (f : (V → ℝ) → (V → ℝ)) : Prop := sorry
+   -- f_ij ≠ 0 ↔ ∃a ∈ A, s a = j ∧ t a = i
+   -- to define the above, I think I need to assume f
+   -- is differentiable (let's say smooth)
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. ` ∀x ∈ S → f x ∈ S`.
