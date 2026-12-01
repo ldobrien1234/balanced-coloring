@@ -31,6 +31,9 @@ Dependent definitions:
    for the input arrows `a` of `c`, and `f c` and `f d` are given by the same function
    (up to an arrow-type-preserving bijection of inputs) whenever `c` and `d` are
    input-equivalent.
+   - Input set
+   - Input isomorphism
+   - Pullback map
 3. Flow-invariant.
    Mathlib has `IsInvariant ϕ s` (`Mathlib/Dynamics/Flow.lean`): `∀ t, MapsTo (ϕ t) s s`.
    But it needs a global flow `ϕ : τ → α → α`, and an admissible vector field generally
@@ -74,6 +77,7 @@ structure Network (V A Vtypes Atypes : Type*) where
    t : A → V
    nodeType : V → Vtypes
    arrowType : A → Atypes
+   -- Arrows can only have the same type if their source and target nodes are the same
    compatible : ∀ a b, arrowType a = arrowType b →
    nodeType (s a) = nodeType (s b) ∧ nodeType (t a) = nodeType (t b)
 
@@ -86,12 +90,14 @@ example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
   arrowType := ![0, 0]
   compatible := by decide -- Lean can check finitely many cases for a and b
 
+section
+variable {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+
 /-- InputSet:
 Given a network `N` and a node `v`, this returns the set of
 arrows with t a = v
 -/
-def InputSet {V A Vtypes Atypes : Type*}
-   (N : Network V A Vtypes Atypes) (v : V) :
+def InputSet (v : V) :
    (Set A) := {a | N.t a = v}
 
 
@@ -100,23 +106,32 @@ If we declare that for a Network, two vertices u and v are
 input isomorphic, there exists a arrow type preserving bijection
 between the input sets to u and v
 -/
-def InputIsomorphic {V A Vtypes Atypes : Type*}
-   (N : Network V A Vtypes Atypes) (u v : V) : Prop :=
+def InputIsomorphic (u v : V) : Prop :=
    ∃ f : InputSet N u → InputSet N v,
    Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))
 
+#check Finite.exists_equiv_fin
+
+/-- PullbackMap
+
+-/
+def PullbackMap
+   obtain ⟨...
 
 /-- Defines the admissible vector field from a Network N.
 This assumes that the node-space is one-dimensional
 -/
-def IsAdmissible {V A Vtypes Atypes : Type*} {i j : V} (N : Network V A Vtypes Atypes)
+def IsAdmissible {i j : V}
    (f : (V → ℝ) → (V → ℝ)) : Prop :=
    -- Node condition
    -- Domain condition (dependence on input set only)
-   (∀ (x y : (V → ℝ)), j ∈ (InputSet N i) → x j = y j → (f x) i = (f y) i) ∧
+   (∀ (x y : (V → ℝ)), ∀ (j : InputSet N i), x (N.s j) = y (N.s j) → (f x) i = (f y) i) ∧
    -- Pullback condition (arrow-types match)
-
+   sorry
    → True
+
+end -- End of variable section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. ` ∀x ∈ S → f x ∈ S`.
