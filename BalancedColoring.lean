@@ -58,32 +58,48 @@ Dependent definitions:
 2. A is the set of arrows
 3. s : A → V is the source map
 4. t : A → V is the target map
+There are also different types of nodes and arrows, which
+we define as the functions nodeType and arrowType. Note that
+two arrows of the same type must have sources of the same
+type and targets of the same type
 
 Note: this theorem could also be proven with the quiver formalism
 `Mathlib/Combinatorics/Quiver/Basic.lean`
 -/
 @[ext]
-structure Network (V A : Type*) where
--- Note V and A are arbitrary type. To instantiate,
--- use (Fin n) and (Fin m) as in the example below
+structure Network (V A Vtypes Atypes : Type*) where
+-- Note V A Vtyp Atyp are arbitrary types.
+-- To instantiate, use (Fin n) as in the example below
    s : A → V
    t : A → V
+   nodeType : V → Vtypes
+   arrowType : A → Atypes
+   compatible : ∀ a b, arrowType a = arrowType b →
+   nodeType (s a) = nodeType (s b) ∧ nodeType (t a) = nodeType (t b)
 
--- 3 cells, two arrows 0 → 1 and 0 → 2
--- Fin 2 = {0, 1, 2}
-example : Network (Fin 2) (Fin 2) where
-   -- vectors are functions from Fin n → α
-   s := ![0,0]
-   t := ![1,2]
+/-- 3 cells and 2 arrows, `0 → 1` and `0 → 2`. Cell 0 has type 0, cells 1 and 2
+have type 1, and both arrows have type 0. -/
+example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
+  s := ![0, 0]
+  t := ![1, 2]
+  nodeType := ![0, 1, 1]
+  arrowType := ![0, 0]
+  compatible := by decide -- Lean can check finitely many cases for a and b
+
+/-- Given a network `N` and a node `v`, this returns the set of nodes `n` with an
+arrow `n → v`
+-/
+def InputSet {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes) (v : V) : (Set V) :=
+   {n | ∃ (a : A), N.s a = n ∧ N.t a = v}
 
 /-- Defines the admissible vector field from a Network N.
 This assumes that the node-space is one-dimensional
 -/
-def admissible {V A : Type*} (N : Network V A)
-   (f : (V → ℝ) → (V → ℝ)) : Prop := sorry
-   -- f_ij ≠ 0 ↔ ∃a ∈ A, s a = j ∧ t a = i
-   -- to define the above, I think I need to assume f
-   -- is differentiable (let's say smooth)
+def IsAdmissible {V A Vtypes Atypes : Type*} {i j : V} (N : Network V A Vtypes Atypes)
+   (f : (V → ℝ) → (V → ℝ)) : Prop :=
+   -- Dependence on input set only
+      ∀ (x y : (V → ℝ)), j ∈ (InputSet N i) → x j = y j → (f x) i = (f y) i
+   -- Functions from arrowType
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. ` ∀x ∈ S → f x ∈ S`.
