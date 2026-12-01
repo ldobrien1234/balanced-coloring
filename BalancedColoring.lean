@@ -108,32 +108,38 @@ def InputIsomorphic (u v : V) : Prop :=
    ∃ f : InputSet N u → InputSet N v,
    Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))
 
-/-- PullbackMap
-Choose an ordering of the input set of u. Choose an input isomorphism
-to pull this ordering back to the input set of v.
+/-- InputIsomorphisms
+The set of input isomorphisms between two nodes u and v
 -/
-noncomputable def PullbackMap {u v : V} (h : InputIsomorphic N u v) :
+def InputIsomorphisms (u v : V) : Set (InputSet N u → InputSet N v) :=
+   {f : InputSet N u → InputSet N v |
+   Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))}
+
+/-- PullbackMap
+Choose an ordering of the input set of v. Given an input isomorphism I(u) to I(v),
+the pullback map pulls the ordering back to v
+-/
+noncomputable def PullbackMap {u v : V} (β : InputIsomorphisms N u v) :
    InputSet N u → Fin (Nat.card (InputSet N v)) :=
-   fun (a : InputSet N u) ↦ ord (β a)
+   fun (a : InputSet N u) ↦ ord (β.1 a)
    where
    ord := Finite.equivFin (InputSet N v) -- ordering as map from input set to Fin n
-   β := h.choose -- choose some input isomorphism from the definition
-
-
-
 
 
 /-- Defines the admissible vector field from a Network N.
 This assumes that the node-space is one-dimensional
 -/
-def IsAdmissible {i j : V}
+def IsAdmissible {u v : V}
    (f : (V → ℝ) → (V → ℝ)) : Prop :=
+   -- I think I need a ∀ u v : V up here
    -- Node condition
-   -- Domain condition (dependence on input set only)
-   (∀ (x y : (V → ℝ)), ∀ (j : InputSet N i), x (N.s j) = y (N.s j) → (f x) i = (f y) i) ∧
+   -- Domain condition (dependence on input set and self only)
+   (∀ (x y : (V → ℝ)), x v = y v ∧ ∀ (j : InputSet N v), x (N.s j) = y (N.s j)
+   → (f x) v = (f y) v)
    -- Pullback condition (arrow-types match)
-   sorry
+   ∧ (InputIsomorphic N u v → ∀ (β : InputIsomorphisms N u v), sorry)
    → True
+
 
 end -- End of variable section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
