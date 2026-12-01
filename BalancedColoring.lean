@@ -86,20 +86,37 @@ example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
   arrowType := ![0, 0]
   compatible := by decide -- Lean can check finitely many cases for a and b
 
-/-- Given a network `N` and a node `v`, this returns the set of nodes `n` with an
-arrow `n → v`
+/-- InputSet:
+Given a network `N` and a node `v`, this returns the set of
+arrows with t a = v
 -/
-def InputSet {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes) (v : V) : (Set V) :=
-   {n | ∃ (a : A), N.s a = n ∧ N.t a = v}
+def InputSet {V A Vtypes Atypes : Type*}
+   (N : Network V A Vtypes Atypes) (v : V) :
+   (Set A) := {a | N.t a = v}
+
+
+/-- IsInputIso
+If we declare that for a Network, two vertices u and v are
+input isomorphic, there exists a arrow type preserving bijection
+between the input sets to u and v
+-/
+def InputIsomorphic {V A Vtypes Atypes : Type*}
+   (N : Network V A Vtypes Atypes) (u v : V) : Prop :=
+   ∃ f : InputSet N u → InputSet N v,
+   Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))
+
 
 /-- Defines the admissible vector field from a Network N.
 This assumes that the node-space is one-dimensional
 -/
 def IsAdmissible {V A Vtypes Atypes : Type*} {i j : V} (N : Network V A Vtypes Atypes)
    (f : (V → ℝ) → (V → ℝ)) : Prop :=
-   -- Dependence on input set only
-      ∀ (x y : (V → ℝ)), j ∈ (InputSet N i) → x j = y j → (f x) i = (f y) i
-   -- Functions from arrowType
+   -- Node condition
+   -- Domain condition (dependence on input set only)
+   (∀ (x y : (V → ℝ)), j ∈ (InputSet N i) → x j = y j → (f x) i = (f y) i) ∧
+   -- Pullback condition (arrow-types match)
+
+   → True
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. ` ∀x ∈ S → f x ∈ S`.
