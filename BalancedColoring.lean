@@ -91,15 +91,13 @@ example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
   compatible := by decide -- Lean can check finitely many cases for a and b
 
 section
-variable {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+variable {V A Vtypes Atypes : Type*} [Finite A] (N : Network V A Vtypes Atypes)
 
 /-- InputSet:
 Given a network `N` and a node `v`, this returns the set of
 arrows with t a = v
 -/
-def InputSet (v : V) :
-   (Set A) := {a | N.t a = v}
-
+def InputSet (v : V) : (Set A) := {a | N.t a = v}
 
 /-- IsInputIso
 If we declare that for a Network, two vertices u and v are
@@ -110,13 +108,20 @@ def InputIsomorphic (u v : V) : Prop :=
    ∃ f : InputSet N u → InputSet N v,
    Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))
 
-#check Finite.exists_equiv_fin
-
 /-- PullbackMap
-
+Choose an ordering of the input set of u. Choose an input isomorphism
+to pull this ordering back to the input set of v.
 -/
-def PullbackMap
-   obtain ⟨...
+noncomputable def PullbackMap {u v : V} (h : InputIsomorphic N u v) :
+   InputSet N u → Fin (Nat.card (InputSet N v)) :=
+   fun (a : InputSet N u) ↦ ord (β a)
+   where
+   ord := Finite.equivFin (InputSet N v) -- ordering as map from input set to Fin n
+   β := h.choose -- choose some input isomorphism from the definition
+
+
+
+
 
 /-- Defines the admissible vector field from a Network N.
 This assumes that the node-space is one-dimensional
