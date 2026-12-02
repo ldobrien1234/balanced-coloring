@@ -103,43 +103,33 @@ def InputSet (v : V) : (Set A) := {a | N.t a = v}
 If we declare that for a Network, two vertices u and v are
 input isomorphic, there exists a arrow type preserving bijection
 between the input sets to u and v
+
+/ -- InputIso
+An arrow type preserving bijection between input sets
 -/
-def InputIsomorphic (u v : V) : Prop :=
-   ∃ f : InputSet N u → InputSet N v,
-   Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))
-
-/-- InputIsomorphisms
-The set of input isomorphisms between two nodes u and v
+structure InputIso (u v : V) where
+   toEquiv : InputSet N u ≃ InputSet N v -- bijection between sets
+   type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a --arrow types preserved
+/-- InputEquivalent
+Nodes are input equivalent if they have the same node type and
+the set of input isomorphisms is nonempty.
 -/
-def InputIsomorphisms (u v : V) : Set (InputSet N u → InputSet N v) :=
-   {f : InputSet N u → InputSet N v |
-   Function.Bijective f ∧ (∀ (a : InputSet N u), N.arrowType a = N.arrowType (f a))}
+def InputEquivalent (u v : V) : Prop :=
+   N.nodeType u = N.nodeType v ∧ Nonempty (InputIso N u v)
 
-/-- PullbackMap
-Choose an ordering of the input set of v. Given an input isomorphism I(u) to I(v),
-the pullback map pulls the ordering back to v
+
+/-- Admissible
+A vector field f is admissible if there exists
 -/
-noncomputable def PullbackMap {u v : V} (β : InputIsomorphisms N u v) :
-   InputSet N u → Fin (Nat.card (InputSet N v)) :=
-   fun (a : InputSet N u) ↦ ord (β.1 a)
-   where
-   ord := Finite.equivFin (InputSet N v) -- ordering as map from input set to Fin n
-
-
-/-- Defines the admissible vector field from a Network N.
-This assumes that the node-space is one-dimensional
--/
-def IsAdmissible {u v : V}
-   (f : (V → ℝ) → (V → ℝ)) : Prop :=
-   -- I think I need a ∀ u v : V up here
-   -- Node condition
-   -- Domain condition (dependence on input set and self only)
-   (∀ (x y : (V → ℝ)), x v = y v ∧ ∀ (j : InputSet N v), x (N.s j) = y (N.s j)
-   → (f x) v = (f y) v)
-   -- Pullback condition (arrow-types match)
-   ∧ (InputIsomorphic N u v → ∀ (β : InputIsomorphisms N u v), sorry)
-   → True
-
+def Admissible (f : (V → ℝ) → (V → ℝ)) : Prop :=
+  -- For each vertex, there should be a function that takes two arguments:
+  -- (1) the state of the cell and (2) the state of the input vectors
+  ∃ g : (v : V) → ℝ → (InputSet N v → ℝ) → ℝ,
+    -- domain condition: f_v only sees x v and the inputs of v
+    (∀ x v, f x v = g v (x v) (fun a ↦ x (N.s a))) ∧
+    -- pullback condition: input-equivalent cells use the same function, up to β
+    (∀ u v, N.nodeType u = N.nodeType v → ∀ β : InputIso N u v,
+      ∀ (y : ℝ) (z : InputSet N v → ℝ), g v y z = g u y (z ∘ β.toEquiv))
 
 end -- End of variable section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
