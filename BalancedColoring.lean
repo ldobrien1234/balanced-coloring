@@ -122,14 +122,16 @@ def InputEquivalent (u v : V) : Prop :=
 section
 variable {NodeSpace : Vtypes → Type*}
 
+variable (NodeSpace) in
 abbrev InputState (v : V) := (a : InputSet N v) → NodeSpace (N.nodeType (N.s a))
 
 theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N u) :
    N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
    sorry
 
-def InputIso.pullback (u v : V) (β : InputIso N u v) : InputState N v → InputState N u :=
-  fun z a ↦ _
+def InputIso.pullback (u v : V) (β : InputIso N u v) :
+   InputState N NodeSpace v → InputState N NodeSpace u :=
+   fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
 
 /-- Admissible
 A vector field f is admissible if there exists
@@ -138,15 +140,16 @@ structure Admissible where
    VecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
    -- For each vertex, there should be a function that takes two arguments:
    -- (1) the state of the cell and (2) the state of the input vectors
-   comp_map : (v : V) → NodeSpace (N.nodeType v) → InputState N v → NodeSpace (N.nodeType v)
+   comp_map : (v : V) → NodeSpace (N.nodeType v)
+   → InputState N NodeSpace v → NodeSpace (N.nodeType v)
     -- domain condition: f_v only sees x v and the inputs of v
    domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
    VecField x v = comp_map v (x v) (fun a : InputSet N v ↦ x (N.s a))
     -- pullback condition: input-equivalent cells use the same function, up to β
    pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
       ∀ (y : NodeSpace (N.nodeType u)),
-      ∀ (z : InputState N v),
-      comp_map v (type_eq ▸ y) z = comp_map u y (z ∘ β.toEquiv)
+      ∀ (z : InputState N NodeSpace v),
+      comp_map v (type_eq ▸ y) z = type_eq ▸ comp_map u y ((InputIso.pullback N u v β) z)
 
 
 end -- End section with {NodeSpace}
