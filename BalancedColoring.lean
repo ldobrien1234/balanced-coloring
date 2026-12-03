@@ -125,9 +125,16 @@ variable {NodeSpace : Vtypes → Type*}
 variable (NodeSpace) in
 abbrev InputState (v : V) := (a : InputSet N v) → NodeSpace (N.nodeType (N.s a))
 
+omit [Finite A] in
 theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N u) :
    N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
-   sorry
+   have ateq : N.arrowType (β.toEquiv a) = N.arrowType a := β.type_eq a
+   have seq {a b : A} : N.arrowType a = N.arrowType b
+      → N.nodeType (N.s a) = N.nodeType (N.s b) := by
+      intro h
+      exact (N.compatible a b h).1
+   exact seq ateq
+
 
 def InputIso.pullback (u v : V) (β : InputIso N u v) :
    InputState N NodeSpace v → InputState N NodeSpace u :=
@@ -155,8 +162,6 @@ structure Admissible where
 end -- End section with {NodeSpace}
 
 end -- End  section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
-
-
 
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
