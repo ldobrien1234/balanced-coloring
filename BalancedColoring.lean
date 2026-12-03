@@ -91,7 +91,7 @@ example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
   compatible := by decide -- Lean can check finitely many cases for a and b
 
 section
-variable {V A Vtypes Atypes : Type*} [Finite A] (N : Network V A Vtypes Atypes)
+variable {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
 /-- InputSet:
 Given a network `N` and a node `v`, this returns the set of
@@ -125,7 +125,7 @@ variable {NodeSpace : Vtypes → Type*}
 variable (NodeSpace) in
 abbrev InputState (v : V) := (a : InputSet N v) → NodeSpace (N.nodeType (N.s a))
 
-omit [Finite A] in
+
 theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N u) :
    N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
    have ateq : N.arrowType (β.toEquiv a) = N.arrowType a := β.type_eq a
