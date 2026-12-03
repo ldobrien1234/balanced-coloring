@@ -117,21 +117,31 @@ the set of input isomorphisms is nonempty.
 def InputEquivalent (u v : V) : Prop :=
    N.nodeType u = N.nodeType v ∧ Nonempty (InputIso N u v)
 
+section
+variable {NodeSpace : V → Type*}
 
 /-- Admissible
 A vector field f is admissible if there exists
 -/
-def Admissible (f : (V → ℝ) → (V → ℝ)) : Prop :=
-  -- For each vertex, there should be a function that takes two arguments:
-  -- (1) the state of the cell and (2) the state of the input vectors
-  ∃ g : (v : V) → ℝ → (InputSet N v → ℝ) → ℝ,
+structure Admissible (f : ((u : V) → NodeSpace u) → ((v : V) → NodeSpace v)) where
+   -- node compatibility
+   nodes : ∀ u v : V, N.nodeType u = N.nodeType v → NodeSpace u = NodeSpace v
+   -- For each vertex, there should be a function that takes two arguments:
+   -- (1) the state of the cell and (2) the state of the input vectors
+   comp_map: (v : V) → NodeSpace v → (∀ a ∈ InputSet N v, NodeSpace (N.s a)) → NodeSpace v
     -- domain condition: f_v only sees x v and the inputs of v
-    (∀ x v, f x v = g v (x v) (fun a ↦ x (N.s a))) ∧
+   domain : ∀ x : ((u : V) → NodeSpace u), ∀  (v : V),
+   f x v = comp_map v (x v) (fun a (ha: a ∈ InputSet N v) ↦ x (N.s a))
     -- pullback condition: input-equivalent cells use the same function, up to β
-    (∀ u v, N.nodeType u = N.nodeType v → ∀ β : InputIso N u v,
-      ∀ (y : ℝ) (z : InputSet N v → ℝ), g v y z = g u y (z ∘ β.toEquiv))
+   pullback : (∀ u v, N.nodeType u = N.nodeType v → ∀ β : InputIso N u v,
+      ∀ (y : ℝ) (z : InputSet N v → ℝ), comp_map v y z = comp_map u y (z ∘ β.toEquiv))
+
+
+end -- End variable section with {NodeSpace : V → Type*}
 
 end -- End of variable section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+
+
 
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
