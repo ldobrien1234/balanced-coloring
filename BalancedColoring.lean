@@ -6,78 +6,45 @@ Disclaimer: I used Claude in this repository. My main goal was to learn Lean whi
 formalizing this theorem. I began by writing the Lean code myself and used Claude to
 check best practices in Mathlib.
 
-Let `N` be a network with set of nodes `C`, and let `⋈` be a coloring (equivalence relation)
-on `C`. Then the polydiagonal `Δ_⋈` is flow-invariant under every admissible vector field
-on `N` if and only if `⋈` is balanced.
+**Theorem.** Let `N` be a network with nodes `C` and let `⋈` be a coloring (an equivalence
+relation on `C`). The polydiagonal `Δ_⋈ = {x | ∀ c d, c ⋈ d → x c = x d}` is flow-invariant
+under every admissible vector field on `N` if and only if `⋈` is balanced.
 
-Here "S corresponds to a balanced polydiagonal" is made precise by quantifying over
-colorings: the subspaces in question are exactly the polydiagonals
-`Δ_⋈ = {x : ∀ c d, c ⋈ d → x c = x d}`, and the condition on `S = Δ_⋈` is that `⋈` is
-balanced. A stronger version says *every* subspace `S` that is invariant under all
-admissible vector fields is of the form `Δ_⋈` for a balanced `⋈`, but we will not prove
-that here.
+(The stronger statement, that every subspace invariant under all admissible vector fields
+is a balanced polydiagonal, is not proved here.)
 
-Dependent definitions:
-1. Network.
-   Not in Mathlib (there is nothing on coupled cell networks).
-   Closest structure: `Quiver` (`Mathlib/Combinatorics/Quiver/Basic.lean`), which allows
-   multiple arrows between two cells (`a ⟶ b` is a `Type`). Multiplicity matters here,
-   because balance counts input arrows. `Digraph` (`Mathlib/Combinatorics/Digraph/Basic.lean`)
-   is only a relation, so it cannot express multiple arrows. Cell types and arrow types
-   (labels, or equivalence relations on cells and arrows) still need to be added on top.
-2. Admissible vector field.
-   Not in Mathlib. For a map `f : (C → E) → (C → E)` (cell phase space `E`),
-   `f` is admissible if each component `f c` depends only on `x c` and on `x (source a)`
-   for the input arrows `a` of `c`, and `f c` and `f d` are given by the same function
-   (up to an arrow-type-preserving bijection of inputs) whenever `c` and `d` are
-   input-equivalent.
-   - Input set
-   - Input isomorphism
-   - Pullback map
-3. Flow-invariant.
-   Mathlib has `IsInvariant ϕ s` (`Mathlib/Dynamics/Flow.lean`): `∀ t, MapsTo (ϕ t) s s`.
-   But it needs a global flow `ϕ : τ → α → α`, and an admissible vector field generally
-   only has a local flow. Integral curves are available: `IsIntegralCurveOn γ v s`
-   (`Mathlib/Analysis/ODE/Basic.lean`), with uniqueness in `Mathlib/Analysis/ODE/ExistUnique.lean`.
-   Suggested definition (the one used by Stewart–Golubitsky–Pivato): a subspace `S` is
-   flow-invariant for `f` if `f(S) ⊆ S`, i.e. `Set.MapsTo f S S`. For a linear subspace and
-   a locally Lipschitz `f`, this is equivalent to "solutions starting in `S` stay in `S`".
-   That equivalence can be a separate lemma, which keeps the main theorem free of ODEs.
-4. Balanced coloring.
-   Not in Mathlib. (`SimpleGraph.Coloring` requires adjacent vertices to get different
-   colors, so it is the wrong notion. `Mathlib/Data/Set/Equitable.lean` is about functions
-   whose values differ by at most 1, which is unrelated.)
-   Represent a coloring as `⋈ : Setoid C`, or as `κ : C → K` together with
-   `Setoid.ker κ` (`Mathlib/Order/Setoid/Basic.lean`). `⋈` is balanced if whenever
-   `c ⋈ d`, there is an arrow-type-preserving bijection `I(c) ≃ I(d)` between input
-   arrows such that corresponding arrows have `⋈`-related sources.
-5. Balanced polydiagonal.
-   Not in Mathlib. `Δ_⋈ := {x : C → E | ∀ c d, c ⋈ d → x c = x d}`; as a
-   `Submodule ℝ (C → E)` this is easy to define directly.
+## Main definitions
+- `Network`: nodes, arrows, source/target maps, and node/arrow types.
+- `InputSet`, `InputIso`, `InputEquivalent`: input arrows of a node and arrow-type-preserving
+  bijections between them.
+- `Admissible`: a vector field whose component at each node depends only on that node and
+  its inputs, with input-equivalent nodes using the same function.
+- `FlowInvariant`: `f` maps `S` into itself. For a linear subspace and locally Lipschitz `f`,
+  this is equivalent to solutions starting in `S` staying in `S`.
 -/
 
-/-- Here, I treat a Network as a structure N = (V,A,s,t) where
-1. V is the set of vertices,
-2. A is the set of arrows
-3. s : A → V is the source map
-4. t : A → V is the target map
-There are also different types of nodes and arrows, which
-we define as the functions nodeType and arrowType. Note that
-two arrows of the same type must have sources of the same
-type and targets of the same type
 
-Note: this theorem could also be proven with the quiver formalism
-`Mathlib/Combinatorics/Quiver/Basic.lean`
+/-- A network `N = (V, A, s, t)` with nodes of type `V`, arrows of type `A`, a source map
+`s : A → V` and a target map `t : A → V`. Each node and each arrow also carries a type,
+given by `nodeType : V → Vtypes` and `arrowType : A → Atypes`. Two arrows of the same type
+must have sources of the same type and targets of the same type.
+
+All of `V`, `A`, `Vtypes` and `Atypes` are arbitrary types; for a finite network, use `Fin n`
+as in the example below.
+
+This could also be set up using Mathlib's `Quiver` (`Mathlib/Combinatorics/Quiver/Basic.lean`).
 -/
 @[ext]
 structure Network (V A Vtypes Atypes : Type*) where
--- Note V A Vtyp Atyp are arbitrary types.
--- To instantiate, use (Fin n) as in the example below
+   /-- The source map, sending each arrow to the node it starts at. -/
    s : A → V
+   /-- The target map, sending each arrow to the node it ends at. -/
    t : A → V
+   /-- The type of each node. -/
    nodeType : V → Vtypes
+   /-- The type of each arrow. -/
    arrowType : A → Atypes
-   -- Arrows can only have the same type if their source and target nodes are the same
+   /-- Arrows of the same type have sources of the same type and targets of the same type. -/
    compatible : ∀ a b, arrowType a = arrowType b →
    nodeType (s a) = nodeType (s b) ∧ nodeType (t a) = nodeType (t b)
 
@@ -93,39 +60,34 @@ example : Network (Fin 3) (Fin 2) (Fin 2) (Fin 1) where
 section
 variable {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
-/-- InputSet:
-Given a network `N` and a node `v`, this returns the set of
-arrows with t a = v
--/
+/-- The input set of a node `v`: the set of arrows of `N` whose target is `v`. -/
 def InputSet (v : V) : (Set A) := {a | N.t a = v}
 
-/-- IsInputIso
-If we declare that for a Network, two vertices u and v are
-input isomorphic, there exists a arrow type preserving bijection
-between the input sets to u and v
-
-/ -- InputIso
-An arrow type preserving bijection between input sets
--/
+/-- An input isomorphism from `u` to `v`: an arrow-type-preserving bijection from the input
+set of `u` to the input set of `v`. -/
 structure InputIso (u v : V) where
-   toEquiv : InputSet N u ≃ InputSet N v -- bijection between sets
-   type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a --arrow types preserved
-/-- InputEquivalent
-Nodes are input equivalent if they have the same node type and
-the set of input isomorphisms is nonempty.
--/
+   /-- The underlying bijection between the input sets. -/
+   toEquiv : InputSet N u ≃ InputSet N v
+   /-- The bijection preserves arrow types. -/
+   type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a
+
+
+/-- Two nodes are input equivalent if they have the same node type and there is an input
+isomorphism between them. -/
 def InputEquivalent (u v : V) : Prop :=
    N.nodeType u = N.nodeType v ∧ Nonempty (InputIso N u v)
 
 
--- Node compatibility follows since it's a function on nodeType
 section
-variable {NodeSpace : Vtypes → Type*}
+variable {NodeSpace : Vtypes → Type*} -- Node compatibility follows since it's a function on VTypes
 
 variable (NodeSpace) in
+/-- The state of the inputs to `v`: for each arrow `a` in the input set of `v`, maps to a point in
+the node space of the source of `a`. -/
 abbrev InputState (v : V) := (a : InputSet N v) → NodeSpace (N.nodeType (N.s a))
 
-
+/-- An input isomorphism `β` from `u` to `v` preserves the node types of sources: the source
+of `β a` has the same node type as the source of `a`. -/
 theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N u) :
    N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
    have ateq : N.arrowType (β.toEquiv a) = N.arrowType a := β.type_eq a
@@ -135,38 +97,46 @@ theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N 
       exact (N.compatible a b h).1
    exact seq ateq
 
-
+/-- Pull back an input state of `v` to an input state of `u` along an input isomorphism `β`
+from `u` to `v`: the input to `u` from `a` is defined as the input of `v` from `β a`. -/
 def InputIso.pullback (u v : V) (β : InputIso N u v) :
    InputState N NodeSpace v → InputState N NodeSpace u :=
+   -- z : InputState N NodeSpace v
+   -- a : InputSet N u
+   -- z (β.toEquiv a) : NodeSpace (N.nodeType (N.s (β.toEquiv a)))
+   -- source_type_eq casts the above to NodeSpace (N.nodeType (N.s a))
    fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
 
-/-- Admissible
-A vector field f is admissible if there exists
--/
+/-- An admissible vector field on `N`: a vector field `vecField` whose component at each node
+`v` is given by a function `compMap v` of the state of `v` and the states of its inputs, such
+that nodes of the same type related by an input isomorphism `β` use the same function, up to
+reordering the inputs by any such `β`. -/
 structure Admissible where
-   VecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
-   -- For each vertex, there should be a function that takes two arguments:
-   -- (1) the state of the cell and (2) the state of the input vectors
-   comp_map : (v : V) → NodeSpace (N.nodeType v)
+   /-- The vector field on the total state space. -/
+   vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
+   /-- For each node `v`, the component function, taking the state of `v` and the state of its
+   inputs. -/
+   compMap : (v : V) → NodeSpace (N.nodeType v)
    → InputState N NodeSpace v → NodeSpace (N.nodeType v)
-    -- domain condition: f_v only sees x v and the inputs of v
+   /-- Domain condition: the component of `vecField` at `v` depends only on the state of `v`
+   and the states of its inputs. -/
    domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
-   VecField x v = comp_map v (x v) (fun a : InputSet N v ↦ x (N.s a))
-    -- pullback condition: input-equivalent cells use the same function, up to β
+   vecField x v = compMap v (x v) (fun a : InputSet N v ↦ x (N.s a))
+   /-- Pullback condition: nodes of the same type related by an input isomorphism `β` use the
+   same component function, up to pulling back the inputs via any such `β`. -/
    pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
       ∀ (y : NodeSpace (N.nodeType u)),
       ∀ (z : InputState N NodeSpace v),
-      comp_map v (type_eq ▸ y) z = type_eq ▸ comp_map u y ((InputIso.pullback N u v β) z)
+      compMap v (type_eq ▸ y) z = type_eq ▸ compMap u y ((InputIso.pullback N u v β) z)
 
 
 end -- End section with {NodeSpace}
 
-end -- End  section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
-i.e. ` ∀x ∈ S → f x ∈ S`.
--/
-def flow_invariant {n : ℕ} (S : Submodule ℝ (Fin n → ℝ))
+i.e. `∀ x ∈ S, f x ∈ S`. -/
+def FlowInvariant {n : ℕ} (S : Submodule ℝ (Fin n → ℝ))
    (f : (Fin n → ℝ) → (Fin n → ℝ)) : Prop :=
    Set.MapsTo f S S
