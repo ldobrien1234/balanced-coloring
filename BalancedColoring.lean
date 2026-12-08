@@ -129,19 +129,40 @@ structure Admissible where
       compMap v (type_eq ▸ y) z = type_eq ▸ compMap u y ((InputIso.pullback N u v β) z)
 
 
-end -- End section with {NodeSpace}
 
 
-structure BalancedColoring {colors : Type*} where
+/-- For a network `N`, a coloring of the nodes is balanced if every two nodes
+assigned the same color have a color-preserving input-isomorphism between their
+input sets.
+-/
+structure BalancedColoring (colors : Type*) where
    /-- maps each mode to a color -/
    color : V → colors
-   /-- a coloring is balanced if for every node of the same color, there is a color-preserving
-   input isomorphism -/
-   isBalanced  {u v : V} : ∀ u v, color u = color v → ∃ β : InputIso N u v,
+   /-- a coloring is balanced if the following are true
+   nodeBalanced : Every node with the same color has the same node type
+   inputBalanced: For every node `u` and `v` with the same color, there
+   exists a color-preserving input isomporphism between the input set of `u`
+   and the input set of `v` -/
+   nodeBalanced : ∀ u v : V, color u = color v → N.nodeType u = N.nodeType v
+   inputBalanced : ∀ u v : V, color u = color v → ∃ β : InputIso N u v,
    ∀ a : InputSet N u, color (N.s a) = color (N.s (β.toEquiv a))
 
-end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+theorem BalancedColoring.node_space_eq {colors : Type*} (u v : V)
+   (β : BalancedColoring N colors) :
+   β.color u = β.color v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
+   intro color_eq
+   have h : N.nodeType u = N.nodeType v := β.nodeBalanced u v color_eq
+   congr
 
+
+
+def BalancedPolydiagonal {colors : Type*} (κ : BalancedColoring N colors) :
+   Set ((v : V) → NodeSpace (N.nodeType v)) :=
+   {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ.color u = κ.color v)
+   → x v = cast (BalancedColoring.node_space_eq N u v κ h) (x u)}
+
+end -- End section with {NodeSpace}
+end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
 
 
