@@ -34,7 +34,6 @@ as in the example below.
 
 This could also be set up using Mathlib's `Quiver` (`Mathlib/Combinatorics/Quiver/Basic.lean`).
 -/
-@[ext]
 structure Network (V A Vtypes Atypes : Type*) where
    /-- The source map, sending each arrow to the node it starts at. -/
    s : A → V
@@ -132,7 +131,18 @@ structure Admissible where
 
 end -- End section with {NodeSpace}
 
+
+structure BalancedColoring {colors : Type*} where
+   /-- maps each mode to a color -/
+   color : V → colors
+   /-- a coloring is balanced if for every node of the same color, there is a color-preserving
+   input isomorphism -/
+   isBalanced  {u v : V} : ∀ u v, color u = color v → ∃ β : InputIso N u v,
+   ∀ a : InputSet N u, color (N.s a) = color (N.s (β.toEquiv a))
+
 end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
+
+
 
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
