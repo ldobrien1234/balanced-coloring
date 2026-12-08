@@ -142,6 +142,9 @@ there exists a color preserving isomorphism between their input sets -/
 def InputBalanced : Prop := ∀ u v : V, κ u = κ v → ∃ β : InputIso N u v,
    ∀ a : InputSet N u, κ (N.s a) = κ (N.s (β.toEquiv a))
 
+/-- A coloring is balanced means it is node balanced and input balanced -/
+def isBalanced : Prop := (NodeBalanced N κ) ∧ (InputBalanced N κ)
+
 /-- Two nodes that are colored the same have the same NodeSpace -/
 theorem BalancedColoring.node_space_eq (u v : V) (node_balanced : NodeBalanced N κ) :
    κ u = κ v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
@@ -152,7 +155,7 @@ theorem BalancedColoring.node_space_eq (u v : V) (node_balanced : NodeBalanced N
 /-- For a given balanced coloring, there is a corresponding subspace
 of the state space where nodes of the state space are synchronous/equal -/
 def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
-   Set ((v : V) → NodeSpace (N.nodeType v)) :=
+   (Set ((v : V) → NodeSpace (N.nodeType v))) :=
    {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ u = κ v)
    → x v = cast (BalancedColoring.node_space_eq N κ u v node_balanced h) (x u)}
 
@@ -162,9 +165,10 @@ def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
-theorem BalancedColoringTheorem {colors : Type*}
-
-   : Prop
+theorem BalancedColoringTheorem (node_balanced : NodeBalanced N κ) :
+   isBalanced N κ ↔
+   -- Need to show that BalancedPolydiagonal is type Submodule ℝ and cast
+   ∀ F : Admissible N, FlowInvariant (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
 
 end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
