@@ -149,6 +149,7 @@ structure BalancedColoring (colors : Type*) where
    inputBalanced : ∀ u v : V, color u = color v → ∃ β : InputIso N u v,
    ∀ a : InputSet N u, color (N.s a) = color (N.s (β.toEquiv a))
 
+/-- Two nodes that are colored the same have the same NodeSpace -/
 theorem BalancedColoring.node_space_eq {colors : Type*} (u v : V)
    (β : BalancedColoring N colors) :
    β.color u = β.color v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
@@ -156,7 +157,8 @@ theorem BalancedColoring.node_space_eq {colors : Type*} (u v : V)
    have h : N.nodeType u = N.nodeType v := β.nodeBalanced u v color_eq
    congr
 
-
+/-- For a given balanced coloring, there is a corresponding subspace
+of the state space where nodes of the state space are synchronous/equal -/
 def BalancedPolydiagonal {colors : Type*} (κ : BalancedColoring N colors) :
    Set ((v : V) → NodeSpace (N.nodeType v)) :=
    {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ.color u = κ.color v)
@@ -167,6 +169,8 @@ i.e. `∀ x ∈ S, f x ∈ S`. -/
 def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
+
+theorem BalancedColoringTheorem
 
 end -- End section with {NodeSpace}
 end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
