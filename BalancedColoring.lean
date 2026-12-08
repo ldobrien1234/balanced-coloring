@@ -79,6 +79,8 @@ def InputEquivalent (u v : V) : Prop :=
 
 section
 variable {NodeSpace : Vtypes → Type*} -- Node compatibility follows since it's a function on VTypes
+   [∀ v, AddCommGroup (NodeSpace v)] -- NodeSpace maps to a commutative group (under addition)
+   [∀ v, Module ℝ (NodeSpace v)] -- NodeSpace maps to a module over ℝ
 
 variable (NodeSpace) in
 /-- The state of the inputs to `v`: for each arrow `a` in the input set of `v`, maps to a point in
@@ -155,19 +157,16 @@ theorem BalancedColoring.node_space_eq {colors : Type*} (u v : V)
    congr
 
 
-
 def BalancedPolydiagonal {colors : Type*} (κ : BalancedColoring N colors) :
    Set ((v : V) → NodeSpace (N.nodeType v)) :=
    {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ.color u = κ.color v)
    → x v = cast (BalancedColoring.node_space_eq N u v κ h) (x u)}
 
-end -- End section with {NodeSpace}
-end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
-
-
-
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
-def FlowInvariant {n : ℕ} (S : Submodule ℝ (Fin n → ℝ))
-   (f : (Fin n → ℝ) → (Fin n → ℝ)) : Prop :=
-   Set.MapsTo f S S
+def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
+   (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
+   Prop := Set.MapsTo vecField S S
+
+end -- End section with {NodeSpace}
+end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
