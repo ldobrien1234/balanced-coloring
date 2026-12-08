@@ -131,38 +131,30 @@ structure Admissible where
       compMap v (type_eq ▸ y) z = type_eq ▸ compMap u y ((InputIso.pullback N u v β) z)
 
 
+section
+variable {colors : Type*} (κ : V → colors) -- coloring map maps vertices to colors
 
+/-- A coloring is `NodeBalanced` if nodes colored the same have the same node type -/
+def NodeBalanced : Prop := ∀ u v : V, κ u = κ v → N.nodeType u = N.nodeType v
 
-/-- For a network `N`, a coloring of the nodes is balanced if every two nodes
-assigned the same color have a color-preserving input-isomorphism between their
-input sets.
--/
-structure BalancedColoring (colors : Type*) where
-   /-- maps each mode to a color -/
-   color : V → colors
-   /-- a coloring is balanced if the following are true
-   nodeBalanced : Every node with the same color has the same node type
-   inputBalanced: For every node `u` and `v` with the same color, there
-   exists a color-preserving input isomporphism between the input set of `u`
-   and the input set of `v` -/
-   nodeBalanced : ∀ u v : V, color u = color v → N.nodeType u = N.nodeType v
-   inputBalanced : ∀ u v : V, color u = color v → ∃ β : InputIso N u v,
-   ∀ a : InputSet N u, color (N.s a) = color (N.s (β.toEquiv a))
+/-- A coloring is `InputBalanced` if for any vertices `u`, `v` colored the same,
+there exists a color preserving isomorphism between their input sets -/
+def InputBalanced : Prop := ∀ u v : V, κ u = κ v → ∃ β : InputIso N u v,
+   ∀ a : InputSet N u, κ (N.s a) = κ (N.s (β.toEquiv a))
 
 /-- Two nodes that are colored the same have the same NodeSpace -/
-theorem BalancedColoring.node_space_eq {colors : Type*} (u v : V)
-   (β : BalancedColoring N colors) :
-   β.color u = β.color v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
+theorem BalancedColoring.node_space_eq (u v : V) (node_balanced : NodeBalanced N κ) :
+   κ u = κ v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
    intro color_eq
-   have h : N.nodeType u = N.nodeType v := β.nodeBalanced u v color_eq
+   have h : N.nodeType u = N.nodeType v := node_balanced u v color_eq
    congr
 
 /-- For a given balanced coloring, there is a corresponding subspace
 of the state space where nodes of the state space are synchronous/equal -/
-def BalancedPolydiagonal {colors : Type*} (κ : BalancedColoring N colors) :
+def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
    Set ((v : V) → NodeSpace (N.nodeType v)) :=
-   {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ.color u = κ.color v)
-   → x v = cast (BalancedColoring.node_space_eq N u v κ h) (x u)}
+   {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ u = κ v)
+   → x v = cast (BalancedColoring.node_space_eq N κ u v node_balanced h) (x u)}
 
 /-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
@@ -170,7 +162,10 @@ def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
-theorem BalancedColoringTheorem
+theorem BalancedColoringTheorem {colors : Type*}
 
+   : Prop
+
+end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
 end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
