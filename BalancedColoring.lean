@@ -165,8 +165,12 @@ def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
+/-- `BalancedColoringTheorem` states that a coloring is balanced if and only
+if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps -/
 theorem BalancedColoringTheorem (node_balanced : NodeBalanced N κ) :
+   -- κ is balanced
    isBalanced N κ ↔
+   -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
    -- Need to show that BalancedPolydiagonal is type Submodule ℝ and cast
    ∀ F : Admissible N, FlowInvariant (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
 
