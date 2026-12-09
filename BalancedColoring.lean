@@ -60,7 +60,7 @@ section
 variable {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
 
 /-- The input set of a node `v`: the set of arrows of `N` whose target is `v`. -/
-def InputSet (v : V) : (Set A) := {a | N.t a = v}
+def InputSet (u : V) : (Set A) := {a | N.t a = u}
 
 /-- An input isomorphism from `u` to `v`: an arrow-type-preserving bijection from the input
 set of `u` to the input set of `v`. -/
@@ -83,7 +83,7 @@ variable {NodeSpace : Vtypes → Type*} -- Node compatibility follows since it's
 variable (NodeSpace) in
 /-- The state of the inputs to `v`: for each arrow `a` in the input set of `v`, maps to a point in
 the node space of the source of `a`. -/
-abbrev InputState (v : V) := (a : InputSet N v) → NodeSpace (N.nodeType (N.s a))
+abbrev InputState (u : V) := (a : InputSet N u) → NodeSpace (N.nodeType (N.s a))
 
 /-- An input isomorphism `β` from `u` to `v` preserves the node types of sources: the source
 of `β a` has the same node type as the source of `a`. -/
@@ -115,8 +115,8 @@ structure Admissible where
    vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
    /-- For each node `v`, the component function, taking the state of `v` and the state of its
    inputs. -/
-   compMap : (v : V) → NodeSpace (N.nodeType v)
-   → InputState N NodeSpace v → NodeSpace (N.nodeType v)
+   compMap : (u : V) → NodeSpace (N.nodeType u)
+   → InputState N NodeSpace u → NodeSpace (N.nodeType u)
    /-- Domain condition: the component of `vecField` at `v` depends only on the state of `v`
    and the states of its inputs. -/
    domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
@@ -163,8 +163,14 @@ def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
-#check FlowInvariant
-#check BalancedPolydiagonal
+#check InputIso.pullback
+
+theorem BalancedColoring.pullback_eq (u v : V)
+   (h1 : isBalanced N κ) (h2 : κ u = κ v) (x : BalancedPolydiagonal N κ h1.left):
+   ∀ β : InputIso N u v, InputState N NodeSpace u =
+   -- z needs to be an instance of an input state to v while the system is in a balanced polydiagonal
+   (InputIso.pullback N u v β (InputState N NodeSpace u)) x  := sorry
+
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
 if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps.
@@ -175,8 +181,8 @@ theorem BalancedColoringTheorem [∀ i, Nontrivial (NodeSpace i)] (node_balanced
    -- κ is balanced
    isBalanced N κ ↔
    -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
-   -- Need to show that BalancedPolydiagonal is type Submodule ℝ and cast
-   ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
+   ∀ F : Admissible (NodeSpace := NodeSpace) N,
+   FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
 
 end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
