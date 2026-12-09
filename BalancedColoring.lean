@@ -79,8 +79,6 @@ def InputEquivalent (u v : V) : Prop :=
 
 section
 variable {NodeSpace : Vtypes → Type*} -- Node compatibility follows since it's a function on VTypes
-   [∀ v, AddCommGroup (NodeSpace v)] -- NodeSpace maps to a commutative group (under addition)
-   [∀ v, Module ℝ (NodeSpace v)] -- NodeSpace maps to a module over ℝ
 
 variable (NodeSpace) in
 /-- The state of the inputs to `v`: for each arrow `a` in the input set of `v`, maps to a point in
@@ -155,24 +153,27 @@ theorem BalancedColoring.node_space_eq (u v : V) (node_balanced : NodeBalanced N
 /-- For a given balanced coloring, there is a corresponding subspace
 of the state space where nodes of the state space are synchronous/equal -/
 def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
-   (Set ((v : V) → NodeSpace (N.nodeType v))) :=
-   {x : (v : V) → NodeSpace (N.nodeType v) | ∀ u v : V, (h : κ u = κ v)
-   → x v = cast (BalancedColoring.node_space_eq N κ u v node_balanced h) (x u)}
+   (Set ((u : V) → NodeSpace (N.nodeType u))) :=
+   {x : (u : V) → NodeSpace (N.nodeType u) | ∀ u v : V, (h : κ u = κ v)
+   → cast (BalancedColoring.node_space_eq N κ u v node_balanced h) (x u) = x v}
 
-/-- A subspace `S` of `ℝⁿ` is *flow invariant* under `f` if `f` maps `S` into itself,
+/-- A set `S` of `ℝⁿ` is flow invariant under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
-def FlowInvariant (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u)))
+def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
+#check FlowInvariant
+#check BalancedPolydiagonal
+
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
 if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps -/
-theorem BalancedColoringTheorem (node_balanced : NodeBalanced N κ) :
+theorem BalancedColoringTheorem [∀ i, Nontrivial (NodeSpace i)] (node_balanced : NodeBalanced N κ) :
    -- κ is balanced
    isBalanced N κ ↔
    -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
    -- Need to show that BalancedPolydiagonal is type Submodule ℝ and cast
-   ∀ F : Admissible N, FlowInvariant (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
+   ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
 
 end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
