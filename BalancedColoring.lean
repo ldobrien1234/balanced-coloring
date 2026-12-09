@@ -163,13 +163,11 @@ def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
-#check InputIso.pullback
-
 theorem BalancedColoring.pullback_eq (u v : V)
    (h1 : isBalanced N κ) (h2 : κ u = κ v) (x : BalancedPolydiagonal N κ h1.left):
    ∀ β : InputIso N u v, InputState N NodeSpace u =
    -- z needs to be an instance of an input state to v while the system is in a balanced polydiagonal
-   (InputIso.pullback N u v β (InputState N NodeSpace u)) x  := sorry
+   (InputIso.pullback N u v β (InputState N NodeSpace u)) (fun a : InputSet N v ↦ x.1 (N.s a)) := sorry
 
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
