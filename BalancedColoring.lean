@@ -167,7 +167,10 @@ def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
 #check BalancedPolydiagonal
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
-if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps -/
+if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps.
+Since we haven't assumed that each node space is `ℝ^n` for some `N`, we must
+assume that each NodeSpace contains at least two elements, otherwise the backwards
+direction is false -/
 theorem BalancedColoringTheorem [∀ i, Nontrivial (NodeSpace i)] (node_balanced : NodeBalanced N κ) :
    -- κ is balanced
    isBalanced N κ ↔
