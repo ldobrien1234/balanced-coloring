@@ -104,7 +104,8 @@ def InputIso.pullback (u v : V) (β : InputIso N u v) :
    -- a : InputSet N u
    -- z (β.toEquiv a) : NodeSpace (N.nodeType (N.s (β.toEquiv a)))
    -- source_type_eq casts the above to NodeSpace (N.nodeType (N.s a))
-   fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
+   -- fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
+   fun z a ↦ cast (congrArg NodeSpace (InputIso.source_type_eq N u v β a)) (z (β.toEquiv a))
 
 /-- Given a state associated with the network `x` and a node `u`,
 this function returns the state of the nodes with arrows to `u`. -/
@@ -131,8 +132,8 @@ structure Admissible where
    pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
       ∀ (y : NodeSpace (N.nodeType u)),
       ∀ (z : InputState N NodeSpace v),
-      compMap v (type_eq ▸ y) z = type_eq ▸ compMap u y ((InputIso.pullback N u v β) z)
-
+      compMap v (cast (congrArg NodeSpace type_eq) y) z -- NodeSpace (N.nodeType v)
+      =  cast (congrArg NodeSpace type_eq) (compMap u y ((InputIso.pullback N u v β) z))
 
 section
 variable {colors : Type*} (κ : V → colors) -- coloring map maps vertices to colors
@@ -181,6 +182,7 @@ theorem BalancedColoring.pullback_eq (u v : V)
    ext a
    simp only [InputIso.pullback, inputStateInstance]
    have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
+   exact hx u v nb () color_eq
    sorry
 
 
