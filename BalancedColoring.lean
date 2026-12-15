@@ -106,6 +106,11 @@ def InputIso.pullback (u v : V) (β : InputIso N u v) :
    -- source_type_eq casts the above to NodeSpace (N.nodeType (N.s a))
    fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
 
+/-- Given a state associated with the network `x` and a node `u`,
+this function returns the state of the nodes with arrows to `u`. -/
+def inputStateInstance (x : (v : V) → NodeSpace (N.nodeType v)) (u : V) :
+   InputState N NodeSpace u := fun a : InputSet N u ↦ x (N.s a)
+
 /-- An admissible vector field on `N`: a vector field `vecField` whose component at each node
 `v` is given by a function `compMap v` of the state of `v` and the states of its inputs, such
 that nodes of the same type related by an input isomorphism `β` use the same function, up to
@@ -120,7 +125,7 @@ structure Admissible where
    /-- Domain condition: the component of `vecField` at `v` depends only on the state of `v`
    and the states of its inputs. -/
    domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
-   vecField x v = compMap v (x v) (fun a : InputSet N v ↦ x (N.s a))
+   vecField x v = compMap v (x v) (inputStateInstance N x v)
    /-- Pullback condition: nodes of the same type related by an input isomorphism `β` use the
    same component function, up to pulling back the inputs via any such `β`. -/
    pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
@@ -163,11 +168,20 @@ def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
    (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
    Prop := Set.MapsTo vecField S S
 
+/-- If there's a color-preserving input-isomorphism `β` between two nodes `u` and `v`,
+then for any `x` in a balanced polydiagonal, the input state to `u` is equal to the
+pullback of the input state of `v` -/
 theorem BalancedColoring.pullback_eq (u v : V)
-   (h1 : isBalanced N κ) (h2 : κ u = κ v) (x : BalancedPolydiagonal N κ h1.left):
-   ∀ β : InputIso N u v, InputState N NodeSpace u =
-   -- z needs to be an instance of an input state to v while the system is in a balanced polydiagonal
-   (InputIso.pullback N u v β (InputState N NodeSpace u)) (fun a : InputSet N v ↦ x.1 (N.s a)) := sorry
+   (nb : NodeBalanced N κ)
+   (x : (w : V) → NodeSpace (N.nodeType w))
+   (hx : x ∈ BalancedPolydiagonal N κ nb)
+   (β : InputIso N u v)
+   (hβ : (a : InputSet N u) → κ (N.s a) = κ (N.s (β.toEquiv a))) :
+   (InputIso.pullback N u v β) (inputStateInstance N x v) = inputStateInstance N x u := by
+   ext a
+   simp only [InputIso.pullback, inputStateInstance]
+   have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
+   sorry
 
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
