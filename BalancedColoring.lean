@@ -182,8 +182,7 @@ theorem BalancedColoring.pullback_eq (u v : V)
    ext a
    simp only [InputIso.pullback, inputStateInstance]
    have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
-   exact hx u v nb () color_eq
-   sorry
+   exact hx (N.s (β.toEquiv a)) (N.s a) color_eq
 
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
