@@ -149,19 +149,12 @@ def InputBalanced : Prop := ∀ u v : V, κ u = κ v → ∃ β : InputIso N u v
 /-- A coloring is balanced means it is node balanced and input balanced -/
 def isBalanced : Prop := (NodeBalanced N κ) ∧ (InputBalanced N κ)
 
-/-- Two nodes that are colored the same have the same NodeSpace -/
-theorem BalancedColoring.node_space_eq (u v : V) (node_balanced : NodeBalanced N κ) :
-   κ u = κ v → NodeSpace (N.nodeType u) = NodeSpace (N.nodeType v) := by
-   intro color_eq
-   have h : N.nodeType u = N.nodeType v := node_balanced u v color_eq
-   congr
-
 /-- For a given balanced coloring, there is a corresponding subspace
 of the state space where nodes of the state space are synchronous/equal -/
 def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
    (Set ((u : V) → NodeSpace (N.nodeType u))) :=
    {x : (u : V) → NodeSpace (N.nodeType u) | ∀ u v : V, (h : κ u = κ v)
-   → cast (BalancedColoring.node_space_eq N κ u v node_balanced h) (x u) = x v}
+   → cast (congrArg NodeSpace (node_balanced u v h)) (x u) = x v}
 
 /-- A set `S` of `ℝⁿ` is flow invariant under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
