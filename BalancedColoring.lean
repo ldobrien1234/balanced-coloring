@@ -177,6 +177,7 @@ theorem BalancedColoring.pullback_eq (u v : V)
    have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
    exact hx (N.s (β.toEquiv a)) (N.s a) color_eq
 
+#check congrArg
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
 if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps.
@@ -188,7 +189,22 @@ theorem BalancedColoringTheorem [∀ i, Nontrivial (NodeSpace i)] (node_balanced
    isBalanced N κ ↔
    -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
    ∀ F : Admissible (NodeSpace := NodeSpace) N,
-   FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by sorry
+   FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by
+   constructor
+   · rintro κ_b F x xΔ
+     rintro u v col_eq
+     have ⟨β,col_pres⟩ := κ_b.2 u v col_eq
+     have node_state_eq := xΔ u v col_eq -- x u = x v
+     -- Vector field at node w can be written as the component map
+     have domain_u (w : V) : F.vecField x w =
+     F.compMap w (x w) (inputStateInstance N x w) := F.domain x w
+     have fufv := F.pullback u v (κ_b.1 u v col_eq) β
+     have fufu_p := BalancedColoring.pullback_eq N κ u v κ_b.1 x xΔ β col_pres
+     rw [domain_u u, domain_u v]
+     rw[<-node_state_eq]
+     rw [fufv (x u) (inputStateInstance N x v)]
+     rw [fufu_p]
+   · sorry
 
 end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
