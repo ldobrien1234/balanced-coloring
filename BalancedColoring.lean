@@ -136,7 +136,9 @@ structure Admissible where
       =  cast (congrArg NodeSpace type_eq) (compMap u y ((InputIso.pullback N u v β) z))
 
 section
-variable {colors : Type*} (κ : V → colors) -- coloring map maps vertices to colors
+variable {colors : Type*}
+section
+variable (κ : V → colors) -- coloring map maps vertices to colors
 
 /-- A coloring is `NodeBalanced` if nodes colored the same have the same node type -/
 def NodeBalanced : Prop := ∀ u v : V, κ u = κ v → N.nodeType u = N.nodeType v
@@ -201,6 +203,8 @@ theorem BalancedColoringForward (bal : isBalanced N κ) :
    rw [fufv (x u) (inputStateInstance N x v)]
    rw [fufu_p]
 
+end -- End section with (κ : V → colors)
+
 /-- A lemma that says that if each node space is nontrivial, then there exists
 an admissible function `F` that separates points -/
 theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)] :
@@ -214,23 +218,20 @@ coloring theorem. We prove the following version: if a subspace `Δ`
 is invariant under all admissible maps `F`, then `Δ` is a balanced
 polydiagonal
 -/
-theorem BalancedColoringBackward [∀ i, Nontrivial (NodeSpace i)] (S : Set ((u : V) → NodeSpace (N.nodeType u)))
+theorem BalancedColoringBackward
+   -- assume each nodespace is a module over ℝ
+   [∀ i, AddCommGroup (NodeSpace i)] [∀ i, Module ℝ (NodeSpace i)] [∀ i, Nontrivial (NodeSpace i)]
+   (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u))) -- S is a submodule
    (all_inv : ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N S F.map) :
-   isBalanced N κ := by
-   contrapose! all_inv
-   unfold isBalanced at all_inv
-   rw [not_and_or] at all_inv
-   rcases all_inv with nn_bal | nin_bal
-   · simp only [FlowInvariant]
-     unfold NodeBalanced at nn_bal
-     push Not at nn_bal
-     have ⟨u, v, col_eq, nt_neq⟩ := nn_bal
-     sorry
-   · sorry
-
-
+   ∃ (κ : V → V) (col_bal : isBalanced N κ),
+   -- Assert that S is a set in addition to a submodule
+   BalancedPolydiagonal N κ col_bal.1 = (S : Set ((u : V) → NodeSpace (N.nodeType u))) := by
 
    sorry
+
+
+
+
 
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
@@ -239,6 +240,6 @@ Since we haven't assumed that each node space is `ℝ^n` for some `N`, we must
 assume that each NodeSpace contains at least two elements, otherwise the backwards
 direction is false -/
 
-end -- End section with {colors} (κ : V → colors)
+end -- End section with {colors}
 end -- End section with {NodeSpace}
 end -- End section with {V A Vtypes Atypes : Type*} (N : Network V A Vtypes Atypes)
