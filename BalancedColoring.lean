@@ -112,21 +112,21 @@ this function returns the state of the nodes with arrows to `u`. -/
 def inputStateInstance (x : (v : V) → NodeSpace (N.nodeType v)) (u : V) :
    InputState N NodeSpace u := fun a : InputSet N u ↦ x (N.s a)
 
-/-- An admissible vector field on `N`: a vector field `vecField` whose component at each node
+/-- An admissible vector field on `N`: a vector field `map` whose component at each node
 `v` is given by a function `compMap v` of the state of `v` and the states of its inputs, such
 that nodes of the same type related by an input isomorphism `β` use the same function, up to
 reordering the inputs by any such `β`. -/
 structure Admissible where
    /-- The vector field on the total state space. -/
-   vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
+   map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
    /-- For each node `v`, the component function, taking the state of `v` and the state of its
    inputs. -/
    compMap : (u : V) → NodeSpace (N.nodeType u)
    → InputState N NodeSpace u → NodeSpace (N.nodeType u)
-   /-- Domain condition: the component of `vecField` at `v` depends only on the state of `v`
+   /-- Domain condition: the component of `map` at `v` depends only on the state of `v`
    and the states of its inputs. -/
    domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
-   vecField x v = compMap v (x v) (inputStateInstance N x v)
+   map x v = compMap v (x v) (inputStateInstance N x v)
    /-- Pullback condition: nodes of the same type related by an input isomorphism `β` use the
    same component function, up to pulling back the inputs via any such `β`. -/
    pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
@@ -159,8 +159,8 @@ def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
 /-- A set `S` of `ℝⁿ` is flow invariant under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
 def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
-   (vecField : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
-   Prop := Set.MapsTo vecField S S
+   (map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
+   Prop := Set.MapsTo map S S
 
 /-- If there's a color-preserving input-isomorphism `β` between two nodes `u` and `v`,
 then for any `x` in a balanced polydiagonal, the input state to `u` is equal to the
@@ -179,32 +179,65 @@ theorem BalancedColoring.pullback_eq (u v : V)
 
 #check congrArg
 
+/-- `BalancedColoringForward` is the forward direction of the balanced
+coloring theorem. If a coloring is balanced, then the balanced polydiagonal
+is invariant under all admissible maps. We also must assume that every
+node space is Nontrivial (i.e. that it contains at least 2 elements).
+-/
+theorem BalancedColoringForward (bal : isBalanced N κ) :
+   -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
+   ∀ F : Admissible (NodeSpace := NodeSpace) N,
+   FlowInvariant N (BalancedPolydiagonal N κ bal.1) F.map := by
+   intro F x xΔ u v col_eq
+   have ⟨β,col_pres⟩ := bal.2 u v col_eq
+   have node_state_eq := xΔ u v col_eq -- x u = x v
+   -- Vector field at node w can be written as the component map
+   have domain_u (w : V) : F.map x w =
+   F.compMap w (x w) (inputStateInstance N x w) := F.domain x w
+   have fufv := F.pullback u v (bal.1 u v col_eq) β
+   have fufu_p := BalancedColoring.pullback_eq N κ u v bal.1 x xΔ β col_pres
+   rw [domain_u u, domain_u v]
+   rw[<-node_state_eq]
+   rw [fufv (x u) (inputStateInstance N x v)]
+   rw [fufu_p]
+
+/-- A lemma that says that if each node space is nontrivial, then there exists
+an admissible function `F` that separates points -/
+theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)] :
+   ∃ F : Admissible (NodeSpace := NodeSpace) N,
+   ∀ (x y : (u : V) → NodeSpace (N.nodeType u)),
+   F.map x ≠ F.map y := by
+   sorry
+
+/-- `BalancedColoringBackwards` is the backwards direction of the balanced
+coloring theorem. We prove the following version: if a subspace `Δ`
+is invariant under all admissible maps `F`, then `Δ` is a balanced
+polydiagonal
+-/
+theorem BalancedColoringBackward [∀ i, Nontrivial (NodeSpace i)] (S : Set ((u : V) → NodeSpace (N.nodeType u)))
+   (all_inv : ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N S F.map) :
+   isBalanced N κ := by
+   contrapose! all_inv
+   unfold isBalanced at all_inv
+   rw [not_and_or] at all_inv
+   rcases all_inv with nn_bal | nin_bal
+   · simp only [FlowInvariant]
+     unfold NodeBalanced at nn_bal
+     push Not at nn_bal
+     have ⟨u, v, col_eq, nt_neq⟩ := nn_bal
+     sorry
+   · sorry
+
+
+
+   sorry
+
+
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
 if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps.
 Since we haven't assumed that each node space is `ℝ^n` for some `N`, we must
 assume that each NodeSpace contains at least two elements, otherwise the backwards
 direction is false -/
-theorem BalancedColoringTheorem [∀ i, Nontrivial (NodeSpace i)] (node_balanced : NodeBalanced N κ) :
-   -- κ is balanced
-   isBalanced N κ ↔
-   -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
-   ∀ F : Admissible (NodeSpace := NodeSpace) N,
-   FlowInvariant N (BalancedPolydiagonal N κ node_balanced) F.vecField := by
-   constructor
-   · rintro κ_b F x xΔ
-     rintro u v col_eq
-     have ⟨β,col_pres⟩ := κ_b.2 u v col_eq
-     have node_state_eq := xΔ u v col_eq -- x u = x v
-     -- Vector field at node w can be written as the component map
-     have domain_u (w : V) : F.vecField x w =
-     F.compMap w (x w) (inputStateInstance N x w) := F.domain x w
-     have fufv := F.pullback u v (κ_b.1 u v col_eq) β
-     have fufu_p := BalancedColoring.pullback_eq N κ u v κ_b.1 x xΔ β col_pres
-     rw [domain_u u, domain_u v]
-     rw[<-node_state_eq]
-     rw [fufv (x u) (inputStateInstance N x v)]
-     rw [fufu_p]
-   · sorry
 
 end -- End section with {colors} (κ : V → colors)
 end -- End section with {NodeSpace}
