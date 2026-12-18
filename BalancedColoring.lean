@@ -213,6 +213,36 @@ theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)] :
    F.map x ≠ F.map y := by
    sorry
 
+/-- `colorSetoid` is a Setoid (set with equivalence relation) defined from
+a set `S`. We say that two nodes `u` and `v` are equivalent if `x u = x v`
+for all `x ∈ S`.
+-/
+   def colorSetoid (S : Set ((u : V) → NodeSpace (N.nodeType u))) : Setoid V where
+   r u v := ∃ h : N.nodeType u = N.nodeType v,
+     ∀ x ∈ S, cast (congrArg NodeSpace h) (x u) = x v
+   iseqv := {
+     refl := by
+       intro v
+       exact ⟨rfl, fun x xs ↦ rfl⟩
+     symm := by
+       rintro u v conc
+       rcases conc with ⟨ntype_uv, xu_eq_xv⟩
+       refine ⟨Eq.symm ntype_uv, fun x xs ↦ Eq.symm ?_⟩
+       rw [<-(xu_eq_xv x xs)]
+       have node_space_eq := congrArg NodeSpace ntype_uv
+       rw [cast_cast node_space_eq node_space_eq.symm, cast_eq]
+     trans := by
+       rintro u v w uv vw
+       rcases uv with ⟨ntype_uv, xu_xv⟩
+       rcases vw with ⟨ntype_vw, xv_xw⟩
+       refine ⟨Eq.trans ntype_uv ntype_vw, fun x xs ↦ ?_⟩
+       have xu_xv_c := xu_xv x xs
+       have xv_xw_c := xv_xw x xs
+       rw [<-xu_xv_c] at xv_xw_c
+       rw [cast_cast (congrArg NodeSpace ntype_uv) (congrArg NodeSpace ntype_vw)] at xv_xw_c
+       exact xv_xw_c }
+
+
 /-- `BalancedColoringBackwards` is the backwards direction of the balanced
 coloring theorem. We prove the following version: if a subspace `Δ`
 is invariant under all admissible maps `F`, then `Δ` is a balanced
