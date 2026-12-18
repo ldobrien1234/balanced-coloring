@@ -35,17 +35,17 @@ as in the example below.
 This could also be set up using Mathlib's `Quiver` (`Mathlib/Combinatorics/Quiver/Basic.lean`).
 -/
 structure Network (V A Vtypes Atypes : Type*) where
-   /-- The source map, sending each arrow to the node it starts at. -/
-   s : A → V
-   /-- The target map, sending each arrow to the node it ends at. -/
-   t : A → V
-   /-- The type of each node. -/
-   nodeType : V → Vtypes
-   /-- The type of each arrow. -/
-   arrowType : A → Atypes
-   /-- Arrows of the same type have sources of the same type and targets of the same type. -/
-   compatible : ∀ a b, arrowType a = arrowType b →
-   nodeType (s a) = nodeType (s b) ∧ nodeType (t a) = nodeType (t b)
+  /-- The source map, sending each arrow to the node it starts at. -/
+  s : A → V
+  /-- The target map, sending each arrow to the node it ends at. -/
+  t : A → V
+  /-- The type of each node. -/
+  nodeType : V → Vtypes
+  /-- The type of each arrow. -/
+  arrowType : A → Atypes
+  /-- Arrows of the same type have sources of the same type and targets of the same type. -/
+  compatible : ∀ a b, arrowType a = arrowType b →
+      nodeType (s a) = nodeType (s b) ∧ nodeType (t a) = nodeType (t b)
 
 /-- 3 cells and 2 arrows, `0 → 1` and `0 → 2`. Cell 0 has type 0, cells 1 and 2
 have type 1, and both arrows have type 0. -/
@@ -65,16 +65,16 @@ def InputSet (u : V) : (Set A) := {a | N.t a = u}
 /-- An input isomorphism from `u` to `v`: an arrow-type-preserving bijection from the input
 set of `u` to the input set of `v`. -/
 structure InputIso (u v : V) where
-   /-- The underlying bijection between the input sets. -/
-   toEquiv : InputSet N u ≃ InputSet N v
-   /-- The bijection preserves arrow types. -/
-   type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a
+  /-- The underlying bijection between the input sets. -/
+  toEquiv : InputSet N u ≃ InputSet N v
+  /-- The bijection preserves arrow types. -/
+  type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a
 
 
 /-- Two nodes are input equivalent if they have the same node type and there is an input
 isomorphism between them. -/
 def InputEquivalent (u v : V) : Prop :=
-   N.nodeType u = N.nodeType v ∧ Nonempty (InputIso N u v)
+  N.nodeType u = N.nodeType v ∧ Nonempty (InputIso N u v)
 
 
 section
@@ -88,48 +88,48 @@ abbrev InputState (u : V) := (a : InputSet N u) → NodeSpace (N.nodeType (N.s a
 /-- An input isomorphism `β` from `u` to `v` preserves the node types of sources: the source
 of `β a` has the same node type as the source of `a`. -/
 theorem InputIso.source_type_eq (u v : V) (β : InputIso N u v) (a : InputSet N u) :
-   N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
-   have ateq : N.arrowType (β.toEquiv a) = N.arrowType a := β.type_eq a
-   have seq {a b : A} : N.arrowType a = N.arrowType b
+    N.nodeType (N.s (β.toEquiv a)) = N.nodeType (N.s a) := by
+  have ateq : N.arrowType (β.toEquiv a) = N.arrowType a := β.type_eq a
+  have seq {a b : A} : N.arrowType a = N.arrowType b
       → N.nodeType (N.s a) = N.nodeType (N.s b) := by
-      intro h
-      exact (N.compatible a b h).1
-   exact seq ateq
+    intro h
+    exact (N.compatible a b h).1
+  exact seq ateq
 
 /-- Pull back an input state of `v` to an input state of `u` along an input isomorphism `β`
 from `u` to `v`: the input to `u` from `a` is defined as the input of `v` from `β a`. -/
 def InputIso.pullback (u v : V) (β : InputIso N u v) :
-   InputState N NodeSpace v → InputState N NodeSpace u :=
-   -- z : InputState N NodeSpace v
-   -- a : InputSet N u
-   -- z (β.toEquiv a) : NodeSpace (N.nodeType (N.s (β.toEquiv a)))
-   -- source_type_eq casts the above to NodeSpace (N.nodeType (N.s a))
-   -- fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
-   fun z a ↦ cast (congrArg NodeSpace (InputIso.source_type_eq N u v β a)) (z (β.toEquiv a))
+    InputState N NodeSpace v → InputState N NodeSpace u :=
+  -- z : InputState N NodeSpace v
+  -- a : InputSet N u
+  -- z (β.toEquiv a) : NodeSpace (N.nodeType (N.s (β.toEquiv a)))
+  -- source_type_eq casts the above to NodeSpace (N.nodeType (N.s a))
+  -- fun z a ↦ InputIso.source_type_eq N u v β a ▸ z (β.toEquiv a)
+  fun z a ↦ cast (congrArg NodeSpace (InputIso.source_type_eq N u v β a)) (z (β.toEquiv a))
 
 /-- Given a state associated with the network `x` and a node `u`,
 this function returns the state of the nodes with arrows to `u`. -/
 def inputStateInstance (x : (v : V) → NodeSpace (N.nodeType v)) (u : V) :
-   InputState N NodeSpace u := fun a : InputSet N u ↦ x (N.s a)
+    InputState N NodeSpace u := fun a : InputSet N u ↦ x (N.s a)
 
 /-- An admissible vector field on `N`: a vector field `map` whose component at each node
 `v` is given by a function `compMap v` of the state of `v` and the states of its inputs, such
 that nodes of the same type related by an input isomorphism `β` use the same function, up to
 reordering the inputs by any such `β`. -/
 structure Admissible where
-   /-- The vector field on the total state space. -/
-   map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
-   /-- For each node `v`, the component function, taking the state of `v` and the state of its
-   inputs. -/
-   compMap : (u : V) → NodeSpace (N.nodeType u)
-   → InputState N NodeSpace u → NodeSpace (N.nodeType u)
-   /-- Domain condition: the component of `map` at `v` depends only on the state of `v`
-   and the states of its inputs. -/
-   domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
-   map x v = compMap v (x v) (inputStateInstance N x v)
-   /-- Pullback condition: nodes of the same type related by an input isomorphism `β` use the
-   same component function, up to pulling back the inputs via any such `β`. -/
-   pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
+  /-- The vector field on the total state space. -/
+  map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))
+  /-- For each node `v`, the component function, taking the state of `v` and the state of its
+  inputs. -/
+  compMap : (u : V) → NodeSpace (N.nodeType u)
+      → InputState N NodeSpace u → NodeSpace (N.nodeType u)
+  /-- Domain condition: the component of `map` at `v` depends only on the state of `v`
+  and the states of its inputs. -/
+  domain : ∀ x : ((u : V) → NodeSpace (N.nodeType u)), ∀  (v : V),
+      map x v = compMap v (x v) (inputStateInstance N x v)
+  /-- Pullback condition: nodes of the same type related by an input isomorphism `β` use the
+  same component function, up to pulling back the inputs via any such `β`. -/
+  pullback : ∀ u v, (type_eq : N.nodeType u = N.nodeType v) → ∀ β : InputIso N u v,
       ∀ (y : NodeSpace (N.nodeType u)),
       ∀ (z : InputState N NodeSpace v),
       compMap v (cast (congrArg NodeSpace type_eq) y) z -- NodeSpace (N.nodeType v)
@@ -146,7 +146,7 @@ def NodeBalanced : Prop := ∀ u v : V, κ u = κ v → N.nodeType u = N.nodeTyp
 /-- A coloring is `InputBalanced` if for any vertices `u`, `v` colored the same,
 there exists a color preserving isomorphism between their input sets -/
 def InputBalanced : Prop := ∀ u v : V, κ u = κ v → ∃ β : InputIso N u v,
-   ∀ a : InputSet N u, κ (N.s a) = κ (N.s (β.toEquiv a))
+    ∀ a : InputSet N u, κ (N.s a) = κ (N.s (β.toEquiv a))
 
 /-- A coloring is balanced means it is node balanced and input balanced -/
 def isBalanced : Prop := (NodeBalanced N κ) ∧ (InputBalanced N κ)
@@ -154,30 +154,30 @@ def isBalanced : Prop := (NodeBalanced N κ) ∧ (InputBalanced N κ)
 /-- For a given balanced coloring, there is a corresponding subspace
 of the state space where nodes of the state space are synchronous/equal -/
 def BalancedPolydiagonal (node_balanced : NodeBalanced N κ) :
-   (Set ((u : V) → NodeSpace (N.nodeType u))) :=
-   {x : (u : V) → NodeSpace (N.nodeType u) | ∀ u v : V, (h : κ u = κ v)
-   → cast (congrArg NodeSpace (node_balanced u v h)) (x u) = x v}
+    (Set ((u : V) → NodeSpace (N.nodeType u))) :=
+  {x : (u : V) → NodeSpace (N.nodeType u) | ∀ u v : V, (h : κ u = κ v)
+    → cast (congrArg NodeSpace (node_balanced u v h)) (x u) = x v}
 
 /-- A set `S` of `ℝⁿ` is flow invariant under `f` if `f` maps `S` into itself,
 i.e. `∀ x ∈ S, f x ∈ S`. -/
 def FlowInvariant (S : Set ((u : V) → NodeSpace (N.nodeType u)))
-   (map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
-   Prop := Set.MapsTo map S S
+    (map : ((u : V) → NodeSpace (N.nodeType u)) → ((v : V) → NodeSpace (N.nodeType v))) :
+    Prop := Set.MapsTo map S S
 
 /-- If there's a color-preserving input-isomorphism `β` between two nodes `u` and `v`,
 then for any `x` in a balanced polydiagonal, the input state to `u` is equal to the
 pullback of the input state of `v` -/
 theorem BalancedColoring.pullback_eq (u v : V)
-   (nb : NodeBalanced N κ)
-   (x : (w : V) → NodeSpace (N.nodeType w))
-   (hx : x ∈ BalancedPolydiagonal N κ nb)
-   (β : InputIso N u v)
-   (hβ : (a : InputSet N u) → κ (N.s a) = κ (N.s (β.toEquiv a))) :
-   (InputIso.pullback N u v β) (inputStateInstance N x v) = inputStateInstance N x u := by
-   ext a
-   simp only [InputIso.pullback, inputStateInstance]
-   have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
-   exact hx (N.s (β.toEquiv a)) (N.s a) color_eq
+    (nb : NodeBalanced N κ)
+    (x : (w : V) → NodeSpace (N.nodeType w))
+    (hx : x ∈ BalancedPolydiagonal N κ nb)
+    (β : InputIso N u v)
+    (hβ : (a : InputSet N u) → κ (N.s a) = κ (N.s (β.toEquiv a))) :
+    (InputIso.pullback N u v β) (inputStateInstance N x v) = inputStateInstance N x u := by
+  ext a
+  simp only [InputIso.pullback, inputStateInstance]
+  have color_eq : κ (N.s (β.toEquiv a)) = κ (N.s a) := (hβ a).symm
+  exact hx (N.s (β.toEquiv a)) (N.s a) color_eq
 
 #check congrArg
 
@@ -187,60 +187,60 @@ is invariant under all admissible maps. We also must assume that every
 node space is Nontrivial (i.e. that it contains at least 2 elements).
 -/
 theorem BalancedColoringForward (bal : isBalanced N κ) :
-   -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
-   ∀ F : Admissible (NodeSpace := NodeSpace) N,
-   FlowInvariant N (BalancedPolydiagonal N κ bal.1) F.map := by
-   intro F x xΔ u v col_eq
-   have ⟨β,col_pres⟩ := bal.2 u v col_eq
-   have node_state_eq := xΔ u v col_eq -- x u = x v
-   -- Vector field at node w can be written as the component map
-   have domain_u (w : V) : F.map x w =
-   F.compMap w (x w) (inputStateInstance N x w) := F.domain x w
-   have fufv := F.pullback u v (bal.1 u v col_eq) β
-   have fufu_p := BalancedColoring.pullback_eq N κ u v bal.1 x xΔ β col_pres
-   rw [domain_u u, domain_u v]
-   rw[<-node_state_eq]
-   rw [fufv (x u) (inputStateInstance N x v)]
-   rw [fufu_p]
+    -- iff the balanced polydiagonal Δ_κ  is flow invariant under all admissible maps
+    ∀ F : Admissible (NodeSpace := NodeSpace) N,
+    FlowInvariant N (BalancedPolydiagonal N κ bal.1) F.map := by
+  intro F x xΔ u v col_eq
+  have ⟨β,col_pres⟩ := bal.2 u v col_eq
+  have node_state_eq := xΔ u v col_eq -- x u = x v
+  -- Vector field at node w can be written as the component map
+  have domain_u (w : V) : F.map x w =
+      F.compMap w (x w) (inputStateInstance N x w) := F.domain x w
+  have fufv := F.pullback u v (bal.1 u v col_eq) β
+  have fufu_p := BalancedColoring.pullback_eq N κ u v bal.1 x xΔ β col_pres
+  rw [domain_u u, domain_u v]
+  rw[<-node_state_eq]
+  rw [fufv (x u) (inputStateInstance N x v)]
+  rw [fufu_p]
 
 end -- End section with (κ : V → colors)
 
 /-- A lemma that says that if each node space is nontrivial, then there exists
 an admissible function `F` that separates points -/
 theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)] :
-   ∃ F : Admissible (NodeSpace := NodeSpace) N,
-   ∀ (x y : (u : V) → NodeSpace (N.nodeType u)),
-   F.map x ≠ F.map y := by
-   sorry
+    ∃ F : Admissible (NodeSpace := NodeSpace) N,
+    ∀ (x y : (u : V) → NodeSpace (N.nodeType u)),
+    F.map x ≠ F.map y := by
+  sorry
 
 /-- `colorSetoid` is a Setoid (set with equivalence relation) defined from
 a set `S`. We say that two nodes `u` and `v` are equivalent if `x u = x v`
 for all `x ∈ S`.
 -/
-   def colorSetoid (S : Set ((u : V) → NodeSpace (N.nodeType u))) : Setoid V where
-   r u v := ∃ h : N.nodeType u = N.nodeType v,
-     ∀ x ∈ S, cast (congrArg NodeSpace h) (x u) = x v
-   iseqv := {
-     refl := by
-       intro v
-       exact ⟨rfl, fun x xs ↦ rfl⟩
-     symm := by
-       rintro u v conc
-       rcases conc with ⟨ntype_uv, xu_eq_xv⟩
-       refine ⟨Eq.symm ntype_uv, fun x xs ↦ Eq.symm ?_⟩
-       rw [<-(xu_eq_xv x xs)]
-       have node_space_eq := congrArg NodeSpace ntype_uv
-       rw [cast_cast node_space_eq node_space_eq.symm, cast_eq]
-     trans := by
-       rintro u v w uv vw
-       rcases uv with ⟨ntype_uv, xu_xv⟩
-       rcases vw with ⟨ntype_vw, xv_xw⟩
-       refine ⟨Eq.trans ntype_uv ntype_vw, fun x xs ↦ ?_⟩
-       have xu_xv_c := xu_xv x xs
-       have xv_xw_c := xv_xw x xs
-       rw [<-xu_xv_c] at xv_xw_c
-       rw [cast_cast (congrArg NodeSpace ntype_uv) (congrArg NodeSpace ntype_vw)] at xv_xw_c
-       exact xv_xw_c }
+def colorSetoid (S : Set ((u : V) → NodeSpace (N.nodeType u))) : Setoid V where
+  r u v := ∃ h : N.nodeType u = N.nodeType v,
+      ∀ x ∈ S, cast (congrArg NodeSpace h) (x u) = x v
+  iseqv := {
+    refl := by
+      intro v
+      exact ⟨rfl, fun x xs ↦ rfl⟩
+    symm := by
+      rintro u v conc
+      rcases conc with ⟨ntype_uv, xu_eq_xv⟩
+      refine ⟨Eq.symm ntype_uv, fun x xs ↦ Eq.symm ?_⟩
+      rw [<-(xu_eq_xv x xs)]
+      have node_space_eq := congrArg NodeSpace ntype_uv
+      rw [cast_cast node_space_eq node_space_eq.symm, cast_eq]
+    trans := by
+      rintro u v w uv vw
+      rcases uv with ⟨ntype_uv, xu_xv⟩
+      rcases vw with ⟨ntype_vw, xv_xw⟩
+      refine ⟨Eq.trans ntype_uv ntype_vw, fun x xs ↦ ?_⟩
+      have xu_xv_c := xu_xv x xs
+      have xv_xw_c := xv_xw x xs
+      rw [<-xu_xv_c] at xv_xw_c
+      rw [cast_cast (congrArg NodeSpace ntype_uv) (congrArg NodeSpace ntype_vw)] at xv_xw_c
+      exact xv_xw_c }
 
 
 /-- `BalancedColoringBackwards` is the backwards direction of the balanced
@@ -249,20 +249,32 @@ is invariant under all admissible maps `F`, then `Δ` is a balanced
 polydiagonal
 -/
 theorem BalancedColoringBackward
-   -- assume each nodespace is a module over ℝ
-   [∀ i, AddCommGroup (NodeSpace i)] [∀ i, Module ℝ (NodeSpace i)] [∀ i, Nontrivial (NodeSpace i)]
-   (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u))) -- S is a submodule
-   (all_inv : ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N S F.map) :
-   ∃ (κ : V → V) (col_bal : isBalanced N κ),
-   -- Assert that S is a set in addition to a submodule
-   BalancedPolydiagonal N κ col_bal.1 = (S : Set ((u : V) → NodeSpace (N.nodeType u))) := by
+    -- assume each nodespace is a module over ℝ
+    [∀ i, AddCommGroup (NodeSpace i)] [∀ i, Module ℝ (NodeSpace i)] [∀ i, Nontrivial (NodeSpace i)]
+    (S : Submodule ℝ ((u : V) → NodeSpace (N.nodeType u))) -- S is a submodule
+    (all_inv : ∀ F : Admissible (NodeSpace := NodeSpace) N, FlowInvariant N S F.map) :
+    ∃ (κ : V → V) (col_bal : isBalanced N κ),
+    -- Assert that S is a set in addition to a submodule
+    BalancedPolydiagonal N κ col_bal.1 = (S : Set ((u : V) → NodeSpace (N.nodeType u))) := by
+    -- Quotient.mk maps an element to it's equivalence class
+    -- Quotient.out maps an equivalence class to a representative element
+    let col : V → V := fun u ↦ Quotient.out
+        (Quotient.mk (colorSetoid N (S : Set ((u : V) → NodeSpace (N.nodeType u)))) u)
+    have is_bal : isBalanced N col := by
+      simp only [isBalanced]
+      constructor
+      · simp only [NodeBalanced]
+        rintro u v col_eq
+        have uv : (colorSetoid N (S : Set ((u : V) → NodeSpace (N.nodeType u)))).r u v := by
+          unfold col at col_eq
+          rw [Quotient.out_inj] at col_eq
+          exact Quotient.exact col_eq
+        exact uv.1
+      ·
+    sorry
 
-   sorry
-
-
-
-
-
+#print Quotient.exact
+#print Quotient.out_eq
 
 /-- `BalancedColoringTheorem` states that a coloring is balanced if and only
 if its corresponding polydiagonal `Δ_κ` is invariant under all admissible maps.
