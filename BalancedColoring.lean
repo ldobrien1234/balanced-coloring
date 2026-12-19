@@ -70,7 +70,6 @@ structure InputIso (u v : V) where
   /-- The bijection preserves arrow types. -/
   type_eq : ∀ a, N.arrowType (toEquiv a) = N.arrowType a
 
-
 /-- Two nodes are input equivalent if they have the same node type and there is an input
 isomorphism between them. -/
 def InputEquivalent (u v : V) : Prop :=
@@ -205,13 +204,22 @@ theorem BalancedColoringForward (bal : isBalanced N κ) :
 
 end -- End section with (κ : V → colors)
 
-/-- A lemma that says that if each node space is nontrivial, then there exists
-an admissible function `F` that separates points -/
-theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)] :
-    ∃ F : Admissible (NodeSpace := NodeSpace) N,
-    ∀ (x y : (u : V) → NodeSpace (N.nodeType u)),
-    F.map x ≠ F.map y := by
-  sorry
+/-- If no input isomorphism from `u` to `v` matches up the input states (when
+the full state is `x`) then some admissible map applied to `x` has
+`u` and `v` components that are not equal. -/
+theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)]
+    {x : (u : V) → NodeSpace (N.nodeType u)}
+    (u v : V)
+    (type_eq : N.nodeType u = N.nodeType v) :
+    (
+    ∀ (β : InputIso N u v), ∃ (a : InputSet N u),
+    x (N.s a) ≠ cast (congrArg NodeSpace (InputIso.source_type_eq N u v β a))
+    (x (N.s (β.toEquiv a)))
+    )
+    → (∃ F : Admissible N, cast (congrArg NodeSpace type_eq) (F.map x u) ≠ F.map x v) := by
+    sorry
+
+#check congrArg
 
 /-- `colorSetoid` is a Setoid (set with equivalence relation) defined from
 a set `S`. We say that two nodes `u` and `v` are equivalent if `x u = x v`
@@ -258,6 +266,7 @@ theorem BalancedColoringBackward
     BalancedPolydiagonal N κ col_bal.1 = (S : Set ((u : V) → NodeSpace (N.nodeType u))) := by
     -- Quotient.mk maps an element to it's equivalence class
     -- Quotient.out maps an equivalence class to a representative element
+    -- In total, col maps each node u to its equivalence class (given by S)
     let col : V → V := fun u ↦ Quotient.out
         (Quotient.mk (colorSetoid N (S : Set ((u : V) → NodeSpace (N.nodeType u)))) u)
     have is_bal : isBalanced N col := by
@@ -270,7 +279,9 @@ theorem BalancedColoringBackward
           rw [Quotient.out_inj] at col_eq
           exact Quotient.exact col_eq
         exact uv.1
-      ·
+      · simp only [InputBalanced]
+        rintro u v col_eq
+        contrapose! all_inv
     sorry
 
 #print Quotient.exact
