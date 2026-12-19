@@ -207,7 +207,7 @@ end -- End section with (κ : V → colors)
 /-- If no input isomorphism from `u` to `v` matches up the input states (when
 the full state is `x`) then some admissible map applied to `x` has
 `u` and `v` components that are not equal. -/
-theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)]
+theorem Admissible.exists_separating_components [∀ i, Nontrivial (NodeSpace i)]
     {x : (u : V) → NodeSpace (N.nodeType u)}
     (u v : V)
     (type_eq : N.nodeType u = N.nodeType v) :
@@ -217,6 +217,8 @@ theorem AdmissibleSeparatesPoints [∀ i, Nontrivial (NodeSpace i)]
     (x (N.s (β.toEquiv a)))
     )
     → (∃ F : Admissible N, cast (congrArg NodeSpace type_eq) (F.map x u) ≠ F.map x v) := by
+    intro hyp
+    let F := fun
     sorry
 
 #check congrArg
